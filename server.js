@@ -427,6 +427,12 @@ app.post("/api/orders/:id/pay", (req, res) => {
   if (order.status === "completed") {
     return res.status(400).json({ message: "订单已完成支付" });
   }
+  if (payAmount <= 0) {
+    return res.status(400).json({ message: "支付金额必须大于0" });
+  }
+  if (payAmount > order.balance) {
+    return res.status(400).json({ message: `支付金额不能超过尾款 ¥${order.balance.toFixed(2)}` });
+  }
 
   const now = new Date().toISOString();
   order.paidAmount += payAmount;
@@ -514,6 +520,11 @@ app.post("/api/orders/:id/refund", (req, res) => {
   }
 
   const now = new Date().toISOString();
+  
+  // 保存退款前的状态，用于判断是否需要回滚库存
+  const statusBeforeRefund = order.status;
+  const paidAmountBeforeRefund = order.paidAmount;
+  
   const afterSale = {
     id: makeId("as"),
     type: "refund",
@@ -532,7 +543,9 @@ app.post("/api/orders/:id/refund", (req, res) => {
   }
 
   const pet = store.pets.find(p => p.id === order.petId);
-  if (pet && order.status === "completed") {
+  // 只有当订单原本是已完成状态，且退款后支付金额为0（全额退款）时才回滚库存
+  // 部分退款不回滚库存
+  if (pet && statusBeforeRefund === "completed" && order.paidAmount <= 0) {
     pet.stock += 1;
     if (pet.stock > 0 && pet.isOnShelf) {
       pet.status = "available";
