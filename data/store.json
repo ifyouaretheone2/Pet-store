@@ -7,7 +7,14 @@
       "breed": "British Shorthair",
       "age": 2,
       "price": 2800,
-      "status": "available"
+      "costPrice": 1800,
+      "stock": 5,
+      "stockWarning": 1,
+      "isOnShelf": true,
+      "status": "available",
+      "description": "温顺可爱的英短猫咪，性格独立，适合家养。",
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
     },
     {
       "id": "p-1002",
@@ -16,15 +23,33 @@
       "breed": "Corgi",
       "age": 1,
       "price": 4600,
-      "status": "available"
+      "costPrice": 2800,
+      "stock": 3,
+      "stockWarning": 1,
+      "isOnShelf": true,
+      "status": "available",
+      "description": "活泼可爱的柯基犬，短腿大屁股，非常亲人。",
+      "createdAt": "2024-01-02T00:00:00.000Z",
+      "updatedAt": "2024-01-02T00:00:00.000Z"
     }
   ],
   "customers": [
     {
       "id": "c-2001",
       "name": "Alice",
-      "phone": "13800000001"
+      "phone": "13800000001",
+      "email": "alice@example.com",
+      "address": "北京市朝阳区",
+      "notes": "老客户，喜欢猫咪",
+      "totalOrders": 0,
+      "totalSpent": 0,
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
     }
   ],
-  "orders": []
+  "orders": [],
+  "purchaseRecords": [],
+  "settings": {
+    "defaultStockWarning": 1
+  }
 }
