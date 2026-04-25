@@ -1,0 +1,30 @@
+{
+  "pets": [
+    {
+      "id": "p-1001",
+      "name": "Milo",
+      "species": "Cat",
+      "breed": "British Shorthair",
+      "age": 2,
+      "price": 2800,
+      "status": "available"
+    },
+    {
+      "id": "p-1002",
+      "name": "Coco",
+      "species": "Dog",
+      "breed": "Corgi",
+      "age": 1,
+      "price": 4600,
+      "status": "available"
+    }
+  ],
+  "customers": [
+    {
+      "id": "c-2001",
+      "name": "Alice",
+      "phone": "13800000001"
+    }
+  ],
+  "orders": []
+}

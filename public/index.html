@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>宠物店管理系统</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f4f6f8;
+      }
+      .container {
+        max-width: 1080px;
+        margin: 20px auto;
+        padding: 0 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .card {
+        background: #fff;
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      }
+      h1, h2 {
+        margin: 0 0 12px;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin: 16px 0;
+      }
+      button {
+        border: 0;
+        border-radius: 6px;
+        padding: 8px 12px;
+        cursor: pointer;
+        background: #4f46e5;
+        color: #fff;
+      }
+      button.ghost {
+        background: #e5e7eb;
+        color: #111827;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th, td {
+        border-bottom: 1px solid #e5e7eb;
+        text-align: left;
+        padding: 8px;
+      }
+      input, select {
+        width: 100%;
+        margin: 4px 0 8px;
+        padding: 8px;
+        box-sizing: border-box;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .status-available {
+        color: #16a34a;
+      }
+      .status-sold {
+        color: #dc2626;
+      }
+      .mt16 {
+        margin-top: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="container">
+      <h1>宠物店管理系统（轻量版）</h1>
+
+      <div class="grid">
+        <div class="card"><h2>宠物总数</h2><div>{{ dashboard.totalPets }}</div></div>
+        <div class="card"><h2>可售宠物</h2><div>{{ dashboard.availablePets }}</div></div>
+        <div class="card"><h2>总营收</h2><div>¥ {{ dashboard.totalRevenue }}</div></div>
+      </div>
+
+      <div class="tabs">
+        <button :class="{ ghost: tab !== 'pets' }" @click="tab = 'pets'">宠物管理</button>
+        <button :class="{ ghost: tab !== 'customers' }" @click="tab = 'customers'">客户管理</button>
+        <button :class="{ ghost: tab !== 'orders' }" @click="tab = 'orders'">订单管理</button>
+      </div>
+
+      <div v-if="tab === 'pets'" class="card">
+        <h2>新增宠物</h2>
+        <div class="row">
+          <input v-model="petForm.name" placeholder="宠物名" />
+          <input v-model="petForm.species" placeholder="种类（猫/狗）" />
+          <input v-model="petForm.breed" placeholder="品种" />
+          <input v-model.number="petForm.age" type="number" placeholder="年龄" />
+          <input v-model.number="petForm.price" type="number" placeholder="售价" />
+        </div>
+        <button @click="createPet">保存宠物</button>
+
+        <h2 class="mt16">宠物列表</h2>
+        <table>
+          <thead><tr><th>名称</th><th>种类</th><th>品种</th><th>年龄</th><th>价格</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr v-for="item in pets" :key="item.id">
+              <td>{{ item.name }}</td>
+              <td>{{ item.species }}</td>
+              <td>{{ item.breed }}</td>
+              <td>{{ item.age }}</td>
+              <td>¥ {{ item.price }}</td>
+              <td :class="item.status === 'available' ? 'status-available' : 'status-sold'">
+                {{ item.status === 'available' ? '在售' : '已售' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-if="tab === 'customers'" class="card">
+        <h2>新增客户</h2>
+        <div class="row">
+          <input v-model="customerForm.name" placeholder="客户姓名" />
+          <input v-model="customerForm.phone" placeholder="手机号" />
+        </div>
+        <button @click="createCustomer">保存客户</button>
+
+        <h2 class="mt16">客户列表</h2>
+        <table>
+          <thead><tr><th>姓名</th><th>手机号</th></tr></thead>
+          <tbody>
+            <tr v-for="item in customers" :key="item.id">
+              <td>{{ item.name }}</td>
+              <td>{{ item.phone }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-if="tab === 'orders'" class="card">
+        <h2>创建订单</h2>
+        <div class="row">
+          <select v-model="orderForm.petId" aria-label="选择宠物">
+            <option value="">选择宠物</option>
+            <option v-for="item in pets.filter(p => p.status === 'available')" :key="item.id" :value="item.id">
+              {{ item.name }} / ¥{{ item.price }}
+            </option>
+          </select>
+          <select v-model="orderForm.customerId" aria-label="选择客户">
+            <option value="">选择客户</option>
+            <option v-for="item in customers" :key="item.id" :value="item.id">
+              {{ item.name }} / {{ item.phone }}
+            </option>
+          </select>
+        </div>
+        <button @click="createOrder">生成订单</button>
+
+        <h2 class="mt16">订单列表</h2>
+        <table>
+          <thead><tr><th>订单号</th><th>宠物</th><th>客户</th><th>金额</th><th>时间</th></tr></thead>
+          <tbody>
+            <tr v-for="item in orders" :key="item.id">
+              <td>{{ item.id }}</td>
+              <td>{{ item.petName }}</td>
+              <td>{{ item.customerName }}</td>
+              <td>¥ {{ item.amount }}</td>
+              <td>{{ formatTime(item.createdAt) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      const { createApp } = Vue;
+
+      createApp({
+        data() {
+          return {
+            tab: "pets",
+            dashboard: {
+              totalPets: 0,
+              availablePets: 0,
+              totalRevenue: 0
+            },
+            pets: [],
+            customers: [],
+            orders: [],
+            petForm: { name: "", species: "", breed: "", age: 0, price: 0 },
+            customerForm: { name: "", phone: "" },
+            orderForm: { petId: "", customerId: "" }
+          };
+        },
+        methods: {
+          async req(url, options = {}) {
+            const res = await fetch(url, {
+              headers: { "Content-Type": "application/json" },
+              ...options
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "请求失败");
+            return data;
+          },
+          async loadAll() {
+            this.dashboard = await this.req("/api/dashboard");
+            this.pets = await this.req("/api/pets");
+            this.customers = await this.req("/api/customers");
+            this.orders = await this.req("/api/orders");
+          },
+          async createPet() {
+            await this.req("/api/pets", {
+              method: "POST",
+              body: JSON.stringify(this.petForm)
+            });
+            this.petForm = { name: "", species: "", breed: "", age: 0, price: 0 };
+            await this.loadAll();
+          },
+          async createCustomer() {
+            await this.req("/api/customers", {
+              method: "POST",
+              body: JSON.stringify(this.customerForm)
+            });
+            this.customerForm = { name: "", phone: "" };
+            await this.loadAll();
+          },
+          async createOrder() {
+            await this.req("/api/orders", {
+              method: "POST",
+              body: JSON.stringify(this.orderForm)
+            });
+            this.orderForm = { petId: "", customerId: "" };
+            await this.loadAll();
+          },
+          formatTime(value) {
+            return new Date(value).toLocaleString("zh-CN");
+          }
+        },
+        mounted() {
+          this.loadAll().catch((err) => alert(err.message));
+        }
+      }).mount("#app");
+    </script>
+  </body>
+  </html>
