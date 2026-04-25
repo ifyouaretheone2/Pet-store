@@ -6,245 +6,1969 @@
     <title>宠物店管理系统</title>
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
-        margin: 0;
-        font-family: Arial, sans-serif;
-        background: #f4f6f8;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: #f5f7fa;
+        color: #303133;
+        line-height: 1.5;
       }
-      .container {
-        max-width: 1080px;
-        margin: 20px auto;
-        padding: 0 16px;
-      }
-      .grid {
+      .app-container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+      
+      .dashboard-cards {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
       }
-      .card {
+      .stat-card {
         background: #fff;
         border-radius: 8px;
-        padding: 16px;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        padding: 20px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.05);
       }
-      h1, h2 {
-        margin: 0 0 12px;
-      }
+      .stat-card .label { font-size: 14px; color: #909399; margin-bottom: 8px; }
+      .stat-card .value { font-size: 28px; font-weight: 600; color: #409eff; }
+      .stat-card.warning .value { color: #e6a23c; }
+      .stat-card.danger .value { color: #f56c6c; }
+      .stat-card.success .value { color: #67c23a; }
+      
       .tabs {
         display: flex;
         gap: 8px;
-        margin: 16px 0;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
       }
-      button {
-        border: 0;
-        border-radius: 6px;
-        padding: 8px 12px;
+      .tab-btn {
+        padding: 10px 20px;
+        border: 1px solid #dcdfe6;
+        background: #fff;
+        border-radius: 4px;
         cursor: pointer;
-        background: #4f46e5;
-        color: #fff;
+        font-size: 14px;
+        transition: all 0.2s;
       }
-      button.ghost {
-        background: #e5e7eb;
-        color: #111827;
+      .tab-btn:hover { border-color: #409eff; color: #409eff; }
+      .tab-btn.active { background: #409eff; border-color: #409eff; color: #fff; }
+      
+      .card {
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
       }
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #ebeef5;
+      }
+      .card-title { font-size: 18px; font-weight: 600; }
+      
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: opacity 0.2s;
+      }
+      .btn:hover { opacity: 0.85; }
+      .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+      .btn-primary { background: #409eff; color: #fff; }
+      .btn-success { background: #67c23a; color: #fff; }
+      .btn-warning { background: #e6a23c; color: #fff; }
+      .btn-danger { background: #f56c6c; color: #fff; }
+      .btn-default { background: #fff; border: 1px solid #dcdfe6; color: #606266; }
+      .btn-sm { padding: 5px 12px; font-size: 12px; }
+      .btn-link { background: none; color: #409eff; padding: 0; }
+      
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+        align-items: flex-end;
+      }
+      .filter-item { min-width: 150px; }
+      .filter-item label {
+        display: block;
+        font-size: 12px;
+        color: #909399;
+        margin-bottom: 4px;
+      }
+      .filter-item input, .filter-item select {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #dcdfe6;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      .filter-item input:focus, .filter-item select:focus {
+        outline: none;
+        border-color: #409eff;
+      }
+      
+      .table-container { overflow-x: auto; }
       table {
         width: 100%;
         border-collapse: collapse;
+        font-size: 14px;
       }
       th, td {
-        border-bottom: 1px solid #e5e7eb;
+        padding: 12px;
         text-align: left;
-        padding: 8px;
+        border-bottom: 1px solid #ebeef5;
       }
-      input, select {
-        width: 100%;
-        margin: 4px 0 8px;
-        padding: 8px;
-        box-sizing: border-box;
+      th {
+        background: #fafafa;
+        font-weight: 500;
+        color: #909399;
+        white-space: nowrap;
       }
-      .row {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+      tr:hover { background: #fafafa; }
+      
+      .status-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .status-available { background: #f0f9eb; color: #67c23a; }
+      .status-sold { background: #fef0f0; color: #f56c6c; }
+      .status-reserved { background: #fdf6ec; color: #e6a23c; }
+      .status-pending { background: #ecf5ff; color: #409eff; }
+      .status-deposit { background: #fdf6ec; color: #e6a23c; }
+      .status-completed { background: #f0f9eb; color: #67c23a; }
+      .status-cancelled { background: #f4f4f5; color: #909399; }
+      .status-refunded { background: #fef0f0; color: #f56c6c; }
+      .stock-warning { background: #fef0f0; color: #f56c6c; font-weight: bold; }
+      
+      .pagination {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
         gap: 8px;
-      }
-      .status-available {
-        color: #16a34a;
-      }
-      .status-sold {
-        color: #dc2626;
-      }
-      .mt16 {
         margin-top: 16px;
+        font-size: 14px;
+      }
+      .pagination span { color: #909399; }
+      .pagination select { padding: 4px 8px; border-radius: 4px; border: 1px solid #dcdfe6; }
+      
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 20px;
+      }
+      .modal {
+        background: #fff;
+        border-radius: 8px;
+        width: 100%;
+        max-width: 700px;
+        max-height: 90vh;
+        overflow: auto;
+      }
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid #ebeef5;
+      }
+      .modal-title { font-size: 16px; font-weight: 600; }
+      .modal-close {
+        background: none;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        color: #909399;
+        padding: 0;
+      }
+      .modal-body { padding: 20px; }
+      .modal-footer {
+        padding: 12px 20px;
+        border-top: 1px solid #ebeef5;
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+      }
+      
+      .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .form-group { margin-bottom: 16px; }
+      .form-group label {
+        display: block;
+        font-size: 14px;
+        color: #606266;
+        margin-bottom: 6px;
+      }
+      .form-group input, .form-group select, .form-group textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #dcdfe6;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+        outline: none;
+        border-color: #409eff;
+      }
+      .form-group textarea { min-height: 80px; resize: vertical; }
+      
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 16px;
+      }
+      .detail-item label {
+        font-size: 12px;
+        color: #909399;
+        margin-bottom: 4px;
+        display: block;
+      }
+      .detail-item .value { font-size: 15px; font-weight: 500; }
+      
+      .summary-box {
+        background: #ecf5ff;
+        border-radius: 4px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid #d9ecff;
+      }
+      .summary-row:last-child { border-bottom: none; }
+      .summary-row .label { color: #606266; }
+      .summary-row .amount { font-weight: 500; }
+      .summary-row .amount.primary { color: #409eff; }
+      .summary-row .amount.danger { color: #f56c6c; }
+      .summary-row .amount.success { color: #67c23a; }
+      
+      .warning-banner {
+        background: #fdf6ec;
+        border-left: 4px solid #e6a23c;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+        border-radius: 4px;
+      }
+      
+      .empty { text-align: center; padding: 40px; color: #909399; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      
+      .toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 12px 24px;
+        border-radius: 4px;
+        color: #fff;
+        z-index: 2000;
+        animation: slideIn 0.3s ease;
+      }
+      .toast.success { background: #67c23a; }
+      .toast.error { background: #f56c6c; }
+      .toast.warning { background: #e6a23c; }
+      @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+      }
+      
+      @media (max-width: 768px) {
+        .dashboard-cards { grid-template-columns: repeat(2, 1fr); }
+        .tabs { flex-direction: column; }
+        .tab-btn { text-align: center; }
       }
     </style>
   </head>
   <body>
-    <div id="app" class="container">
-      <h1>宠物店管理系统（轻量版）</h1>
-
-      <div class="grid">
-        <div class="card"><h2>宠物总数</h2><div>{{ dashboard.totalPets }}</div></div>
-        <div class="card"><h2>可售宠物</h2><div>{{ dashboard.availablePets }}</div></div>
-        <div class="card"><h2>总营收</h2><div>¥ {{ dashboard.totalRevenue }}</div></div>
+    <div id="app" class="app-container">
+      <h1 style="margin-bottom: 20px;">宠物店管理系统</h1>
+      
+      <div v-if="stockWarnings.length > 0" class="warning-banner">
+        <strong>⚠️ 库存预警：</strong>有 {{ stockWarnings.length }} 种宠物库存不足，请及时补货。
+        <span v-for="pet in stockWarnings" :key="pet.id" style="margin-left: 8px;">
+          {{ pet.name }}({{ pet.stock }}/{{ pet.stockWarning }})
+        </span>
       </div>
-
+      
+      <div class="dashboard-cards">
+        <div class="stat-card">
+          <div class="label">宠物总数</div>
+          <div class="value">{{ dashboard.totalPets || 0 }}</div>
+        </div>
+        <div class="stat-card success">
+          <div class="label">可售宠物</div>
+          <div class="value">{{ dashboard.availablePets || 0 }}</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="label">库存预警</div>
+          <div class="value">{{ dashboard.lowStockPets || 0 }}</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="label">待处理订单</div>
+          <div class="value">{{ dashboard.pendingOrders || 0 }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">客户总数</div>
+          <div class="value">{{ dashboard.totalCustomers || 0 }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">订单总数</div>
+          <div class="value">{{ dashboard.totalOrders || 0 }}</div>
+        </div>
+        <div class="stat-card success" style="grid-column: span 2;">
+          <div class="label">总营收</div>
+          <div class="value" style="font-size: 32px;">¥ {{ formatNumber(dashboard.totalRevenue || 0) }}</div>
+        </div>
+      </div>
+      
       <div class="tabs">
-        <button :class="{ ghost: tab !== 'pets' }" @click="tab = 'pets'">宠物管理</button>
-        <button :class="{ ghost: tab !== 'customers' }" @click="tab = 'customers'">客户管理</button>
-        <button :class="{ ghost: tab !== 'orders' }" @click="tab = 'orders'">订单管理</button>
+        <button class="tab-btn" :class="{ active: activeTab === 'pets' }" @click="switchTab('pets')">宠物管理</button>
+        <button class="tab-btn" :class="{ active: activeTab === 'customers' }" @click="switchTab('customers')">客户管理</button>
+        <button class="tab-btn" :class="{ active: activeTab === 'orders' }" @click="switchTab('orders')">订单管理</button>
+        <button class="tab-btn" :class="{ active: activeTab === 'purchases' }" @click="switchTab('purchases')">采购管理</button>
+        <button class="tab-btn" :class="{ active: activeTab === 'stats' }" @click="switchTab('stats')">统计报表</button>
       </div>
-
-      <div v-if="tab === 'pets'" class="card">
-        <h2>新增宠物</h2>
-        <div class="row">
-          <input v-model="petForm.name" placeholder="宠物名" />
-          <input v-model="petForm.species" placeholder="种类（猫/狗）" />
-          <input v-model="petForm.breed" placeholder="品种" />
-          <input v-model.number="petForm.age" type="number" placeholder="年龄" />
-          <input v-model.number="petForm.price" type="number" placeholder="售价" />
+      
+      <!-- 宠物管理 -->
+      <div v-if="activeTab === 'pets'" class="card">
+        <div class="card-header">
+          <div class="card-title">宠物列表</div>
+          <button class="btn btn-primary" @click="openPetModal()">+ 新增宠物</button>
         </div>
-        <button @click="createPet">保存宠物</button>
-
-        <h2 class="mt16">宠物列表</h2>
-        <table>
-          <thead><tr><th>名称</th><th>种类</th><th>品种</th><th>年龄</th><th>价格</th><th>状态</th></tr></thead>
-          <tbody>
-            <tr v-for="item in pets" :key="item.id">
-              <td>{{ item.name }}</td>
-              <td>{{ item.species }}</td>
-              <td>{{ item.breed }}</td>
-              <td>{{ item.age }}</td>
-              <td>¥ {{ item.price }}</td>
-              <td :class="item.status === 'available' ? 'status-available' : 'status-sold'">
-                {{ item.status === 'available' ? '在售' : '已售' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div v-if="tab === 'customers'" class="card">
-        <h2>新增客户</h2>
-        <div class="row">
-          <input v-model="customerForm.name" placeholder="客户姓名" />
-          <input v-model="customerForm.phone" placeholder="手机号" />
+        
+        <div class="filter-bar">
+          <div class="filter-item">
+            <label>搜索</label>
+            <input v-model="petFilters.search" placeholder="名称/品种" @keyup.enter="loadPets" />
+          </div>
+          <div class="filter-item">
+            <label>状态</label>
+            <select v-model="petFilters.status" @change="loadPets">
+              <option value="">全部</option>
+              <option value="available">在售</option>
+              <option value="sold">已售</option>
+              <option value="reserved">预留</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label>上架</label>
+            <select v-model="petFilters.isOnShelf" @change="loadPets">
+              <option value="">全部</option>
+              <option value="true">已上架</option>
+              <option value="false">已下架</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label>排序</label>
+            <select v-model="petFilters.sortBy" @change="loadPets">
+              <option value="createdAt">创建时间</option>
+              <option value="name">名称</option>
+              <option value="price">价格</option>
+              <option value="stock">库存</option>
+            </select>
+          </div>
+          <button class="btn btn-default" @click="resetPetFilters">重置</button>
         </div>
-        <button @click="createCustomer">保存客户</button>
-
-        <h2 class="mt16">客户列表</h2>
-        <table>
-          <thead><tr><th>姓名</th><th>手机号</th></tr></thead>
-          <tbody>
-            <tr v-for="item in customers" :key="item.id">
-              <td>{{ item.name }}</td>
-              <td>{{ item.phone }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div v-if="tab === 'orders'" class="card">
-        <h2>创建订单</h2>
-        <div class="row">
-          <select v-model="orderForm.petId" aria-label="选择宠物">
-            <option value="">选择宠物</option>
-            <option v-for="item in pets.filter(p => p.status === 'available')" :key="item.id" :value="item.id">
-              {{ item.name }} / ¥{{ item.price }}
-            </option>
+        
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>种类</th>
+                <th>品种</th>
+                <th>年龄</th>
+                <th>售价</th>
+                <th>成本价</th>
+                <th>库存</th>
+                <th>状态</th>
+                <th>上架</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="pet in petsList" :key="pet.id">
+                <td><strong>{{ pet.name }}</strong></td>
+                <td>{{ pet.species }}</td>
+                <td>{{ pet.breed }}</td>
+                <td>{{ pet.age }}个月</td>
+                <td>¥ {{ formatNumber(pet.price) }}</td>
+                <td>¥ {{ formatNumber(pet.costPrice) }}</td>
+                <td :class="pet.stock <= pet.stockWarning ? 'stock-warning' : ''">{{ pet.stock }}</td>
+                <td><span :class="'status-tag status-' + pet.status">{{ getPetStatus(pet.status) }}</span></td>
+                <td><span :class="pet.isOnShelf ? 'status-tag status-available' : 'status-tag status-cancelled'">{{ pet.isOnShelf ? '已上架' : '已下架' }}</span></td>
+                <td>
+                  <div class="actions">
+                    <button class="btn btn-sm btn-link" @click="viewPet(pet)">详情</button>
+                    <button class="btn btn-sm btn-link" @click="openPetModal(pet)">编辑</button>
+                    <button class="btn btn-sm btn-link" @click="toggleShelf(pet)">{{ pet.isOnShelf ? '下架' : '上架' }}</button>
+                    <button class="btn btn-sm btn-link" style="color: #f56c6c;" @click="deletePet(pet)">删除</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="petsList.length === 0">
+                <td colspan="10" class="empty">暂无宠物数据</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="pagination" v-if="petsPage.total > 0">
+          <span>共 {{ petsPage.total }} 条</span>
+          <button class="btn btn-sm btn-default" :disabled="petsPage.page <= 1" @click="changePetPage(petsPage.page - 1)">上一页</button>
+          <span>第 {{ petsPage.page }} / {{ petsPage.totalPages || 1 }} 页</span>
+          <button class="btn btn-sm btn-default" :disabled="petsPage.page >= petsPage.totalPages" @click="changePetPage(petsPage.page + 1)">下一页</button>
+          <select v-model="petFilters.pageSize" @change="loadPets">
+            <option :value="10">10条/页</option>
+            <option :value="20">20条/页</option>
           </select>
-          <select v-model="orderForm.customerId" aria-label="选择客户">
-            <option value="">选择客户</option>
-            <option v-for="item in customers" :key="item.id" :value="item.id">
-              {{ item.name }} / {{ item.phone }}
-            </option>
-          </select>
         </div>
-        <button @click="createOrder">生成订单</button>
-
-        <h2 class="mt16">订单列表</h2>
-        <table>
-          <thead><tr><th>订单号</th><th>宠物</th><th>客户</th><th>金额</th><th>时间</th></tr></thead>
-          <tbody>
-            <tr v-for="item in orders" :key="item.id">
-              <td>{{ item.id }}</td>
-              <td>{{ item.petName }}</td>
-              <td>{{ item.customerName }}</td>
-              <td>¥ {{ item.amount }}</td>
-              <td>{{ formatTime(item.createdAt) }}</td>
-            </tr>
-          </tbody>
-        </table>
       </div>
+      
+      <!-- 客户管理 -->
+      <div v-if="activeTab === 'customers'" class="card">
+        <div class="card-header">
+          <div class="card-title">客户列表</div>
+          <button class="btn btn-primary" @click="openCustomerModal()">+ 新增客户</button>
+        </div>
+        
+        <div class="filter-bar">
+          <div class="filter-item">
+            <label>搜索</label>
+            <input v-model="customerFilters.search" placeholder="姓名/电话/邮箱" @keyup.enter="loadCustomers" />
+          </div>
+          <div class="filter-item">
+            <label>排序</label>
+            <select v-model="customerFilters.sortBy" @change="loadCustomers">
+              <option value="createdAt">创建时间</option>
+              <option value="name">姓名</option>
+              <option value="totalSpent">消费金额</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>姓名</th>
+                <th>电话</th>
+                <th>邮箱</th>
+                <th>地址</th>
+                <th>订单数</th>
+                <th>累计消费</th>
+                <th>备注</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="customer in customersList" :key="customer.id">
+                <td><strong>{{ customer.name }}</strong></td>
+                <td>{{ customer.phone }}</td>
+                <td>{{ customer.email || '-' }}</td>
+                <td>{{ customer.address || '-' }}</td>
+                <td>{{ customer.totalOrders || 0 }}</td>
+                <td>¥ {{ formatNumber(customer.totalSpent || 0) }}</td>
+                <td>{{ customer.notes || '-' }}</td>
+                <td>
+                  <div class="actions">
+                    <button class="btn btn-sm btn-link" @click="viewCustomer(customer)">详情</button>
+                    <button class="btn btn-sm btn-link" @click="openCustomerModal(customer)">编辑</button>
+                    <button class="btn btn-sm btn-link" style="color: #f56c6c;" @click="deleteCustomer(customer)">删除</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="customersList.length === 0">
+                <td colspan="8" class="empty">暂无客户数据</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <!-- 订单管理 -->
+      <div v-if="activeTab === 'orders'" class="card">
+        <div class="card-header">
+          <div class="card-title">订单列表</div>
+          <button class="btn btn-primary" @click="openOrderModal()">+ 新建订单</button>
+        </div>
+        
+        <div class="filter-bar">
+          <div class="filter-item">
+            <label>搜索</label>
+            <input v-model="orderFilters.search" placeholder="订单号/宠物/客户" @keyup.enter="loadOrders" />
+          </div>
+          <div class="filter-item">
+            <label>状态</label>
+            <select v-model="orderFilters.status" @change="loadOrders">
+              <option value="">全部</option>
+              <option value="pending">待支付</option>
+              <option value="deposit">已付定金</option>
+              <option value="completed">已完成</option>
+              <option value="cancelled">已取消</option>
+              <option value="refunded">已退款</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label>支付方式</label>
+            <select v-model="orderFilters.paymentMethod" @change="loadOrders">
+              <option value="">全部</option>
+              <option value="cash">现金</option>
+              <option value="wechat">微信</option>
+              <option value="alipay">支付宝</option>
+              <option value="card">银行卡</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>订单号</th>
+                <th>宠物</th>
+                <th>客户</th>
+                <th>原价</th>
+                <th>优惠</th>
+                <th>实付</th>
+                <th>定金</th>
+                <th>尾款</th>
+                <th>状态</th>
+                <th>支付方式</th>
+                <th>时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in ordersList" :key="order.id">
+                <td><code style="font-size: 12px;">{{ order.id }}</code></td>
+                <td>{{ order.petName }}</td>
+                <td>{{ order.customerName }}</td>
+                <td>¥ {{ formatNumber(order.baseAmount) }}</td>
+                <td>-¥ {{ formatNumber(order.discountAmount) }}</td>
+                <td>¥ {{ formatNumber(order.amount) }}</td>
+                <td>¥ {{ formatNumber(order.deposit) }}</td>
+                <td>¥ {{ formatNumber(order.balance) }}</td>
+                <td><span :class="'status-tag status-' + order.status">{{ getOrderStatus(order.status) }}</span></td>
+                <td>{{ getPaymentMethod(order.paymentMethod) }}</td>
+                <td>{{ formatTime(order.createdAt) }}</td>
+                <td>
+                  <div class="actions">
+                    <button class="btn btn-sm btn-link" @click="viewOrder(order)">详情</button>
+                    <template v-if="order.status === 'pending' || order.status === 'deposit'">
+                      <button v-if="order.balance > 0" class="btn btn-sm btn-success" @click="openPayModal(order)">支付</button>
+                      <button class="btn btn-sm btn-warning" @click="cancelOrder(order)">取消</button>
+                    </template>
+                    <template v-if="order.status === 'completed' || order.status === 'deposit'">
+                      <button class="btn btn-sm btn-danger" @click="openRefundModal(order)">退款</button>
+                    </template>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="ordersList.length === 0">
+                <td colspan="12" class="empty">暂无订单数据</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <!-- 采购管理 -->
+      <div v-if="activeTab === 'purchases'" class="card">
+        <div class="card-header">
+          <div class="card-title">采购管理</div>
+          <button class="btn btn-primary" @click="openPurchaseModal()">+ 采购入库</button>
+        </div>
+        
+        <div v-if="stockWarnings.length > 0" class="warning-banner">
+          <strong>库存预警宠物：</strong>
+          <span v-for="pet in stockWarnings" :key="pet.id" style="margin-right: 12px;">
+            {{ pet.name }} (库存: {{ pet.stock }})
+            <button class="btn btn-sm btn-primary" style="margin-left: 4px;" @click="openPurchaseModal(pet)">补货</button>
+          </span>
+        </div>
+        
+        <h3 style="margin: 20px 0 12px;">采购记录</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>采购单号</th>
+                <th>宠物</th>
+                <th>数量</th>
+                <th>单价</th>
+                <th>总价</th>
+                <th>供应商</th>
+                <th>时间</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="pur in purchasesList" :key="pur.id">
+                <td><code style="font-size: 12px;">{{ pur.id }}</code></td>
+                <td>{{ pur.petName }}</td>
+                <td>{{ pur.quantity }}</td>
+                <td>¥ {{ formatNumber(pur.costPrice) }}</td>
+                <td>¥ {{ formatNumber(pur.totalCost) }}</td>
+                <td>{{ pur.supplier || '-' }}</td>
+                <td>{{ formatTime(pur.createdAt) }}</td>
+              </tr>
+              <tr v-if="purchasesList.length === 0">
+                <td colspan="7" class="empty">暂无采购记录</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <!-- 统计报表 -->
+      <div v-if="activeTab === 'stats'" class="card">
+        <div class="card-header">
+          <div class="card-title">统计报表</div>
+        </div>
+        
+        <div class="filter-bar">
+          <div class="filter-item">
+            <label>开始日期</label>
+            <input v-model="statsFilters.date_from" type="date" @change="loadStats" />
+          </div>
+          <div class="filter-item">
+            <label>结束日期</label>
+            <input v-model="statsFilters.date_to" type="date" @change="loadStats" />
+          </div>
+          <button class="btn btn-primary" @click="loadStats">查询</button>
+        </div>
+        
+        <div v-if="statsData.summary" class="dashboard-cards">
+          <div class="stat-card">
+            <div class="label">总营收</div>
+            <div class="value success">¥ {{ formatNumber(statsData.summary.totalRevenue) }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">总成本</div>
+            <div class="value">¥ {{ formatNumber(statsData.summary.totalCost) }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">总毛利</div>
+            <div class="value primary">¥ {{ formatNumber(statsData.summary.totalGrossProfit) }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">毛利率</div>
+            <div class="value">{{ statsData.summary.grossProfitMargin }}%</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">已完成订单</div>
+            <div class="value success">{{ statsData.summary.completedOrders }}</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">总优惠金额</div>
+            <div class="value warning">¥ {{ formatNumber(statsData.summary.totalDiscount) }}</div>
+          </div>
+        </div>
+        
+        <div v-if="statsData.bySpecies && Object.keys(statsData.bySpecies).length > 0" class="card" style="margin-top: 20px;">
+          <h3 style="margin-bottom: 12px;">按种类统计</h3>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr><th>种类</th><th>品种数量</th><th>库存总数</th><th>库存总价值</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="(data, species) in statsData.bySpecies" :key="species">
+                  <td><strong>{{ species }}</strong></td>
+                  <td>{{ data.count }}</td>
+                  <td>{{ data.stock }}</td>
+                  <td>¥ {{ formatNumber(data.totalValue) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 宠物表单模态框 -->
+      <div v-if="showPetModal" class="modal-overlay" @click.self="showPetModal = false">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="modal-title">{{ editingPet ? '编辑宠物' : '新增宠物' }}</div>
+            <button class="modal-close" @click="showPetModal = false">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>宠物名称 *</label>
+                <input v-model="petForm.name" placeholder="请输入宠物名称" />
+              </div>
+              <div class="form-group">
+                <label>种类 *</label>
+                <select v-model="petForm.species">
+                  <option value="">请选择</option>
+                  <option value="Cat">猫</option>
+                  <option value="Dog">狗</option>
+                  <option value="Bird">鸟</option>
+                  <option value="Fish">鱼</option>
+                  <option value="Hamster">仓鼠</option>
+                  <option value="Rabbit">兔子</option>
+                  <option value="Other">其他</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>品种 *</label>
+                <input v-model="petForm.breed" placeholder="请输入品种" />
+              </div>
+              <div class="form-group">
+                <label>年龄（月）</label>
+                <input v-model.number="petForm.age" type="number" placeholder="请输入年龄" min="0" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>售价（元）</label>
+                <input v-model.number="petForm.price" type="number" placeholder="请输入售价" min="0" step="0.01" />
+              </div>
+              <div class="form-group">
+                <label>成本价（元）</label>
+                <input v-model.number="petForm.costPrice" type="number" placeholder="请输入成本价" min="0" step="0.01" />
+              </div>
+              <div class="form-group">
+                <label>库存数量</label>
+                <input v-model.number="petForm.stock" type="number" placeholder="请输入库存" min="0" />
+              </div>
+              <div class="form-group">
+                <label>库存预警阈值</label>
+                <input v-model.number="petForm.stockWarning" type="number" placeholder="库存低于此值时预警" min="0" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>上架状态</label>
+                <select v-model="petForm.isOnShelf">
+                  <option :value="true">上架</option>
+                  <option :value="false">下架</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>状态</label>
+                <select v-model="petForm.status">
+                  <option value="available">在售</option>
+                  <option value="reserved">预留</option>
+                  <option value="sold">已售</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>描述</label>
+              <textarea v-model="petForm.description" placeholder="请输入宠物描述"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-default" @click="showPetModal = false">取消</button>
+            <button class="btn btn-primary" @click="savePet">保存</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 宠物详情模态框 -->
+      <div v-if="showPetDetail" class="modal-overlay" @click.self="showPetDetail = false">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="modal-title">宠物详情</div>
+            <button class="modal-close" @click="showPetDetail = false">×</button>
+          </div>
+          <div class="modal-body" v-if="selectedPet">
+            <div class="detail-grid">
+              <div class="detail-item">
+                <label>宠物名称</label>
+                <div class="value">{{ selectedPet.name }}</div>
+              </div>
+              <div class="detail-item">
+                <label>种类 / 品种</label>
+                <div class="value">{{ selectedPet.species }} / {{ selectedPet.breed }}</div>
+              </div>
+              <div class="detail-item">
+                <label>年龄</label>
+                <div class="value">{{ selectedPet.age }}个月</div>
+              </div>
+              <div class="detail-item">
+                <label>售价</label>
+                <div class="value" style="color: #409eff;">¥ {{ formatNumber(selectedPet.price) }}</div>
+              </div>
+              <div class="detail-item">
+                <label>成本价</label>
+                <div class="value">¥ {{ formatNumber(selectedPet.costPrice) }}</div>
+              </div>
+              <div class="detail-item">
+                <label>毛利</label>
+                <div class="value" style="color: #67c23a;">¥ {{ formatNumber(selectedPet.price - selectedPet.costPrice) }}</div>
+              </div>
+              <div class="detail-item">
+                <label>库存数量</label>
+                <div class="value" :style="selectedPet.stock <= selectedPet.stockWarning ? 'color: #f56c6c;' : ''">
+                  {{ selectedPet.stock }}
+                  <span v-if="selectedPet.stock <= selectedPet.stockWarning" class="status-tag status-reserved">库存不足</span>
+                </div>
+              </div>
+              <div class="detail-item">
+                <label>状态</label>
+                <div class="value"><span :class="'status-tag status-' + selectedPet.status">{{ getPetStatus(selectedPet.status) }}</span></div>
+              </div>
+            </div>
+            <div class="detail-item" style="margin-top: 16px;">
+              <label>描述</label>
+              <div class="value">{{ selectedPet.description || '暂无描述' }}</div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-default" @click="showPetDetail = false">关闭</button>
+            <button class="btn btn-primary" @click="openPetModal(selectedPet); showPetDetail = false;">编辑</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 客户表单模态框 -->
+      <div v-if="showCustomerModal" class="modal-overlay" @click.self="showCustomerModal = false">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="modal-title">{{ editingCustomer ? '编辑客户' : '新增客户' }}</div>
+            <button class="modal-close" @click="showCustomerModal = false">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>客户姓名 *</label>
+                <input v-model="customerForm.name" placeholder="请输入客户姓名" />
+              </div>
+              <div class="form-group">
+                <label>手机号 *</label>
+                <input v-model="customerForm.phone" placeholder="请输入手机号" />
+              </div>
+              <div class="form-group">
+                <label>邮箱</label>
+                <input v-model="customerForm.email" type="email" placeholder="请输入邮箱" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>地址</label>
+              <input v-model="customerForm.address" placeholder="请输入地址" />
+            </div>
+            <div class="form-group">
+              <label>备注</label>
+              <textarea v-model="customerForm.notes" placeholder="请输入备注"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-default" @click="showCustomerModal = false">取消</button>
+            <button class="btn btn-primary" @click="saveCustomer">保存</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 订单表单模态框 -->
+      <div v-if="showOrderModal" class="modal-overlay" @click.self="showOrderModal = false">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="modal-title">新建订单</div>
+            <button class="modal-close" @click="showOrderModal = false">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>选择宠物 *</label>
+                <select v-model="orderForm.petId" @change="onPetSelect">
+                  <option value="">请选择宠物</option>
+                  <option v-for="pet in availablePets" :key="pet.id" :value="pet.id">
+                    {{ pet.name }} ({{ pet.species }} / {{ pet.breed }}) - ¥{{ pet.price }} / 库存: {{ pet.stock }}
+                  </option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>选择客户 *</label>
+                <select v-model="orderForm.customerId">
+                  <option value="">请选择客户</option>
+                  <option v-for="customer in customersList" :key="customer.id" :value="customer.id">
+                    {{ customer.name }} - {{ customer.phone }}
+                  </option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>支付方式</label>
+                <select v-model="orderForm.paymentMethod">
+                  <option value="cash">现金</option>
+                  <option value="wechat">微信</option>
+                  <option value="alipay">支付宝</option>
+                  <option value="card">银行卡</option>
+                </select>
+              </div>
+            </div>
+            
+            <div v-if="selectedPetForOrder" class="summary-box">
+              <div class="summary-row">
+                <span class="label">宠物</span>
+                <span class="amount">{{ selectedPetForOrder.name }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">原价</span>
+                <span class="amount">¥ {{ formatNumber(selectedPetForOrder.price) }}</span>
+              </div>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label>优惠类型</label>
+                <select v-model="orderForm.discountType">
+                  <option value="amount">减免金额</option>
+                  <option value="percent">折扣比例(%)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>优惠值</label>
+                <input v-model.number="orderForm.discount" type="number" placeholder="请输入优惠值" min="0" />
+              </div>
+              <div class="form-group">
+                <label>定金金额</label>
+                <input v-model.number="orderForm.deposit" type="number" placeholder="留空则全额支付" min="0" :max="calculatedOrderAmount" />
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label>订单备注</label>
+              <textarea v-model="orderForm.notes" placeholder="请输入订单备注"></textarea>
+            </div>
+            
+            <div v-if="calculatedOrderAmount > 0" class="summary-box">
+              <div class="summary-row">
+                <span class="label">原价</span>
+                <span class="amount">¥ {{ formatNumber(selectedPetForOrder?.price || 0) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">优惠金额</span>
+                <span class="amount danger">-¥ {{ formatNumber(calculatedDiscountAmount) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">应付金额</span>
+                <span class="amount primary">¥ {{ formatNumber(calculatedOrderAmount) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">定金</span>
+                <span class="amount">¥ {{ formatNumber(orderForm.deposit || 0) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">尾款</span>
+                <span class="amount">¥ {{ formatNumber(calculatedOrderAmount - (orderForm.deposit || 0)) }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-default" @click="showOrderModal = false">取消</button>
+            <button class="btn btn-primary" @click="createOrder" :disabled="!orderForm.petId || !orderForm.customerId">创建订单</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 订单详情模态框 -->
+      <div v-if="showOrderDetail" class="modal-overlay" @click.self="showOrderDetail = false">
+        <div class="modal" style="max-width: 800px;">
+          <div class="modal-header">
+            <div class="modal-title">订单详情</div>
+            <button class="modal-close" @click="showOrderDetail = false">×</button>
+          </div>
+          <div class="modal-body" v-if="selectedOrder">
+            <div class="detail-grid">
+              <div class="detail-item">
+                <label>订单号</label>
+                <div class="value"><code>{{ selectedOrder.id }}</code></div>
+              </div>
+              <div class="detail-item">
+                <label>订单状态</label>
+                <div class="value"><span :class="'status-tag status-' + selectedOrder.status">{{ getOrderStatus(selectedOrder.status) }}</span></div>
+              </div>
+              <div class="detail-item">
+                <label>支付方式</label>
+                <div class="value">{{ getPaymentMethod(selectedOrder.paymentMethod) }}</div>
+              </div>
+            </div>
+            
+            <div class="summary-box" style="margin-top: 16px;">
+              <div class="summary-row">
+                <span class="label">宠物</span>
+                <span class="amount">{{ selectedOrder.petName }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">客户</span>
+                <span class="amount">{{ selectedOrder.customerName }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">原价</span>
+                <span class="amount">¥ {{ formatNumber(selectedOrder.baseAmount) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">优惠</span>
+                <span class="amount danger">-¥ {{ formatNumber(selectedOrder.discountAmount) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">应付金额</span>
+                <span class="amount primary">¥ {{ formatNumber(selectedOrder.amount) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">已支付</span>
+                <span class="amount success">¥ {{ formatNumber(selectedOrder.paidAmount) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">待支付（尾款）</span>
+                <span class="amount">¥ {{ formatNumber(selectedOrder.balance) }}</span>
+              </div>
+            </div>
+            
+            <div class="detail-item" style="margin-top: 16px;">
+              <label>订单备注</label>
+              <div class="value">{{ selectedOrder.notes || '暂无备注' }}</div>
+            </div>
+            
+            <div class="detail-grid" style="margin-top: 16px;">
+              <div class="detail-item">
+                <label>创建时间</label>
+                <div class="value">{{ formatTime(selectedOrder.createdAt) }}</div>
+              </div>
+              <div class="detail-item">
+                <label>支付时间</label>
+                <div class="value">{{ selectedOrder.paidAt ? formatTime(selectedOrder.paidAt) : '-' }}</div>
+              </div>
+            </div>
+            
+            <div v-if="selectedOrder.afterSales && selectedOrder.afterSales.length > 0" style="margin-top: 16px;">
+              <h4 style="margin-bottom: 12px;">售后记录</h4>
+              <div v-for="as in selectedOrder.afterSales" :key="as.id" style="background: #fafafa; padding: 12px; border-radius: 4px; margin-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between;">
+                  <div>
+                    <span class="status-tag" :class="as.type === 'refund' ? 'status-refunded' : 'status-reserved'">
+                      {{ as.type === 'refund' ? '退款' : as.type }}
+                    </span>
+                    <span v-if="as.amount > 0" style="margin-left: 8px;">金额: ¥{{ formatNumber(as.amount) }}</span>
+                  </div>
+                  <span style="color: #909399; font-size: 12px;">{{ formatTime(as.createdAt) }}</span>
+                </div>
+                <div v-if="as.reason" style="margin-top: 8px; color: #606266;">原因: {{ as.reason }}</div>
+                <div v-if="as.notes" style="margin-top: 4px; color: #909399;">备注: {{ as.notes }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-default" @click="showOrderDetail = false">关闭</button>
+            <template v-if="selectedOrder.status === 'pending' || selectedOrder.status === 'deposit'">
+              <button v-if="selectedOrder.balance > 0" class="btn btn-success" @click="openPayModal(selectedOrder); showOrderDetail = false;">支付</button>
+              <button class="btn btn-warning" @click="cancelOrder(selectedOrder); showOrderDetail = false;">取消</button>
+            </template>
+            <template v-if="selectedOrder.status === 'completed' || selectedOrder.status === 'deposit'">
+              <button class="btn btn-danger" @click="openRefundModal(selectedOrder); showOrderDetail = false;">退款</button>
+            </template>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 支付模态框 -->
+      <div v-if="showPayModal" class="modal-overlay" @click.self="showPayModal = false">
+        <div class="modal" style="max-width: 450px;">
+          <div class="modal-header">
+            <div class="modal-title">支付订单</div>
+            <button class="modal-close" @click="showPayModal = false">×</button>
+          </div>
+          <div class="modal-body" v-if="selectedOrder">
+            <div class="summary-box">
+              <div class="summary-row">
+                <span class="label">订单号</span>
+                <span class="amount"><code>{{ selectedOrder.id }}</code></span>
+              </div>
+              <div class="summary-row">
+                <span class="label">应付金额</span>
+                <span class="amount primary">¥ {{ formatNumber(selectedOrder.amount) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">已支付</span>
+                <span class="amount success">¥ {{ formatNumber(selectedOrder.paidAmount) }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">待支付</span>
+                <span class="amount danger">¥ {{ formatNumber(selectedOrder.balance) }}</span>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label>支付金额</label>
+              <input v-model.number="payForm.amount" type="number" placeholder="请输入支付金额" :min="0" :max="selectedOrder.balance" />
+            </div>
+            <div class="form-group">
+              <label>支付方式</label>
+              <select v-model="payForm.paymentMethod">
+                <option value="cash">现金</option>
+                <option value="wechat">微信</option>
+                <option value="alipay">支付宝</option>
+                <option value="card">银行卡</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-default" @click="showPayModal = false">取消</button>
+            <button class="btn btn-success" @click="submitPayment">确认支付</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 退款模态框 -->
+      <div v-if="showRefundModal" class="modal-overlay" @click.self="showRefundModal = false">
+        <div class="modal" style="max-width: 450px;">
+          <div class="modal-header">
+            <div class="modal-title">退款订单</div>
+            <button class="modal-close" @click="showRefundModal = false">×</button>
+          </div>
+          <div class="modal-body" v-if="selectedOrder">
+            <div class="summary-box">
+              <div class="summary-row">
+                <span class="label">订单号</span>
+                <span class="amount"><code>{{ selectedOrder.id }}</code></span>
+              </div>
+              <div class="summary-row">
+                <span class="label">宠物</span>
+                <span class="amount">{{ selectedOrder.petName }}</span>
+              </div>
+              <div class="summary-row">
+                <span class="label">可退款金额</span>
+                <span class="amount danger">¥ {{ formatNumber(selectedOrder.paidAmount) }}</span>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label>退款金额</label>
+              <input v-model.number="refundForm.amount" type="number" placeholder="请输入退款金额" :min="0" :max="selectedOrder.paidAmount" />
+            </div>
+            <div class="form-group">
+              <label>退款原因</label>
+              <input v-model="refundForm.reason" placeholder="请输入退款原因" />
+            </div>
+            <div class="form-group">
+              <label>备注</label>
+              <textarea v-model="refundForm.notes" placeholder="请输入备注"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-default" @click="showRefundModal = false">取消</button>
+            <button class="btn btn-danger" @click="submitRefund">确认退款</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 采购模态框 -->
+      <div v-if="showPurchaseModal" class="modal-overlay" @click.self="showPurchaseModal = false">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="modal-title">采购入库</div>
+            <button class="modal-close" @click="showPurchaseModal = false">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>选择宠物 *</label>
+                <select v-model="purchaseForm.petId" @change="onPurchasePetSelect">
+                  <option value="">请选择宠物</option>
+                  <option v-for="pet in petsList" :key="pet.id" :value="pet.id">
+                    {{ pet.name }} ({{ pet.species }} / {{ pet.breed }}) - 当前库存: {{ pet.stock }}
+                  </option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>采购数量 *</label>
+                <input v-model.number="purchaseForm.quantity" type="number" placeholder="请输入采购数量" min="1" />
+              </div>
+              <div class="form-group">
+                <label>采购单价（元）*</label>
+                <input v-model.number="purchaseForm.costPrice" type="number" placeholder="请输入采购单价" min="0" step="0.01" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>供应商</label>
+                <input v-model="purchaseForm.supplier" placeholder="请输入供应商" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>备注</label>
+              <textarea v-model="purchaseForm.notes" placeholder="请输入备注"></textarea>
+            </div>
+            
+            <div v-if="purchaseForm.quantity && purchaseForm.costPrice" class="summary-box">
+              <div class="summary-row">
+                <span class="label">采购总价</span>
+                <span class="amount primary">¥ {{ formatNumber(purchaseForm.quantity * purchaseForm.costPrice) }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-default" @click="showPurchaseModal = false">取消</button>
+            <button class="btn btn-primary" @click="submitPurchase" :disabled="!purchaseForm.petId || !purchaseForm.quantity || !purchaseForm.costPrice">确认入库</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Toast提示 -->
+      <transition name="fade">
+        <div v-if="showToast" :class="'toast ' + toastType">{{ toastMessage }}</div>
+      </transition>
     </div>
-
+    
     <script>
-      const { createApp } = Vue;
-
+      const { createApp, ref, computed, onMounted } = Vue;
+      
       createApp({
-        data() {
-          return {
-            tab: "pets",
-            dashboard: {
-              totalPets: 0,
-              availablePets: 0,
-              totalRevenue: 0
-            },
-            pets: [],
-            customers: [],
-            orders: [],
-            petForm: { name: "", species: "", breed: "", age: 0, price: 0 },
-            customerForm: { name: "", phone: "" },
-            orderForm: { petId: "", customerId: "" }
+        setup() {
+          const activeTab = ref('pets');
+          
+          const dashboard = ref({
+            totalPets: 0,
+            availablePets: 0,
+            lowStockPets: 0,
+            pendingOrders: 0,
+            totalCustomers: 0,
+            totalOrders: 0,
+            totalRevenue: 0
+          });
+          
+          const petsPage = ref({ data: [], total: 0, page: 1, pageSize: 10, totalPages: 1 });
+          const customersPage = ref({ data: [], total: 0, page: 1, pageSize: 10, totalPages: 1 });
+          const ordersPage = ref({ data: [], total: 0, page: 1, pageSize: 10, totalPages: 1 });
+          const purchasesPage = ref({ data: [], total: 0, page: 1, pageSize: 10, totalPages: 1 });
+          const stockWarnings = ref([]);
+          const statsData = ref({ summary: null, bySpecies: {} });
+          
+          const petFilters = ref({
+            search: '',
+            status: '',
+            isOnShelf: '',
+            sortBy: 'createdAt',
+            sortOrder: 'desc',
+            page: 1,
+            pageSize: 10
+          });
+          
+          const customerFilters = ref({
+            search: '',
+            sortBy: 'createdAt',
+            sortOrder: 'desc',
+            page: 1,
+            pageSize: 10
+          });
+          
+          const orderFilters = ref({
+            search: '',
+            status: '',
+            paymentMethod: '',
+            sortBy: 'createdAt',
+            sortOrder: 'desc',
+            page: 1,
+            pageSize: 10
+          });
+          
+          const statsFilters = ref({
+            date_from: '',
+            date_to: ''
+          });
+          
+          const petsList = computed(() => petsPage.value.data || []);
+          const customersList = computed(() => customersPage.value.data || []);
+          const ordersList = computed(() => ordersPage.value.data || []);
+          const purchasesList = computed(() => purchasesPage.value.data || []);
+          
+          const availablePets = computed(() => {
+            return petsList.value.filter(p => p.status === 'available' && p.isOnShelf && p.stock > 0);
+          });
+          
+          const showPetModal = ref(false);
+          const showPetDetail = ref(false);
+          const showCustomerModal = ref(false);
+          const showOrderModal = ref(false);
+          const showOrderDetail = ref(false);
+          const showPayModal = ref(false);
+          const showRefundModal = ref(false);
+          const showPurchaseModal = ref(false);
+          const showToast = ref(false);
+          const toastType = ref('success');
+          const toastMessage = ref('');
+          let toastTimer = null;
+          
+          const selectedPet = ref(null);
+          const selectedCustomer = ref(null);
+          const selectedOrder = ref(null);
+          const selectedPetForOrder = ref(null);
+          const editingPet = ref(null);
+          const editingCustomer = ref(null);
+          
+          const petForm = ref({
+            id: '',
+            name: '',
+            species: '',
+            breed: '',
+            age: 0,
+            price: 0,
+            costPrice: 0,
+            stock: 1,
+            stockWarning: 1,
+            isOnShelf: true,
+            status: 'available',
+            description: ''
+          });
+          
+          const customerForm = ref({
+            id: '',
+            name: '',
+            phone: '',
+            email: '',
+            address: '',
+            notes: ''
+          });
+          
+          const orderForm = ref({
+            petId: '',
+            customerId: '',
+            deposit: 0,
+            discount: 0,
+            discountType: 'amount',
+            paymentMethod: 'cash',
+            notes: ''
+          });
+          
+          const payForm = ref({
+            amount: 0,
+            paymentMethod: 'cash'
+          });
+          
+          const refundForm = ref({
+            amount: 0,
+            reason: '',
+            notes: ''
+          });
+          
+          const purchaseForm = ref({
+            petId: '',
+            petName: '',
+            quantity: 0,
+            costPrice: 0,
+            supplier: '',
+            notes: ''
+          });
+          
+          const calculatedDiscountAmount = computed(() => {
+            if (!selectedPetForOrder.value || !orderForm.value.discount) return 0;
+            if (orderForm.value.discountType === 'percent') {
+              return selectedPetForOrder.value.price * (orderForm.value.discount / 100);
+            }
+            return Math.min(orderForm.value.discount, selectedPetForOrder.value.price);
+          });
+          
+          const calculatedOrderAmount = computed(() => {
+            if (!selectedPetForOrder.value) return 0;
+            return selectedPetForOrder.value.price - calculatedDiscountAmount.value;
+          });
+          
+          const formatNumber = (num) => {
+            if (num === null || num === undefined || isNaN(num)) return '0.00';
+            return Number(num).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           };
-        },
-        methods: {
-          async req(url, options = {}) {
-            const res = await fetch(url, {
-              headers: { "Content-Type": "application/json" },
-              ...options
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.message || "请求失败");
-            return data;
-          },
-          async loadAll() {
-            this.dashboard = await this.req("/api/dashboard");
-            this.pets = await this.req("/api/pets");
-            this.customers = await this.req("/api/customers");
-            this.orders = await this.req("/api/orders");
-          },
-          async createPet() {
-            await this.req("/api/pets", {
-              method: "POST",
-              body: JSON.stringify(this.petForm)
-            });
-            this.petForm = { name: "", species: "", breed: "", age: 0, price: 0 };
-            await this.loadAll();
-          },
-          async createCustomer() {
-            await this.req("/api/customers", {
-              method: "POST",
-              body: JSON.stringify(this.customerForm)
-            });
-            this.customerForm = { name: "", phone: "" };
-            await this.loadAll();
-          },
-          async createOrder() {
-            await this.req("/api/orders", {
-              method: "POST",
-              body: JSON.stringify(this.orderForm)
-            });
-            this.orderForm = { petId: "", customerId: "" };
-            await this.loadAll();
-          },
-          formatTime(value) {
-            return new Date(value).toLocaleString("zh-CN");
-          }
-        },
-        mounted() {
-          this.loadAll().catch((err) => alert(err.message));
+          
+          const formatTime = (value) => {
+            if (!value) return '-';
+            return new Date(value).toLocaleString('zh-CN');
+          };
+          
+          const getPetStatus = (status) => {
+            const map = { available: '在售', sold: '已售', reserved: '预留' };
+            return map[status] || status;
+          };
+          
+          const getOrderStatus = (status) => {
+            const map = {
+              pending: '待支付',
+              deposit: '已付定金',
+              completed: '已完成',
+              cancelled: '已取消',
+              refunded: '已退款'
+            };
+            return map[status] || status;
+          };
+          
+          const getPaymentMethod = (method) => {
+            const map = { cash: '现金', wechat: '微信', alipay: '支付宝', card: '银行卡' };
+            return map[method] || method;
+          };
+          
+          const showToastMessage = (message, type = 'success') => {
+            if (toastTimer) clearTimeout(toastTimer);
+            toastMessage.value = message;
+            toastType.value = type;
+            showToast.value = true;
+            toastTimer = setTimeout(() => {
+              showToast.value = false;
+            }, 3000);
+          };
+          
+          const apiRequest = async (url, options = {}) => {
+            try {
+              const res = await fetch(url, {
+                headers: { 'Content-Type': 'application/json' },
+                ...options
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.message || '请求失败');
+              return data;
+            } catch (err) {
+              showToastMessage(err.message, 'error');
+              throw err;
+            }
+          };
+          
+          const loadDashboard = async () => {
+            try {
+              dashboard.value = await apiRequest('/api/dashboard');
+            } catch (e) {}
+          };
+          
+          const loadPets = async () => {
+            try {
+              const params = new URLSearchParams();
+              if (petFilters.value.search) params.append('search', petFilters.value.search);
+              if (petFilters.value.status) params.append('status', petFilters.value.status);
+              if (petFilters.value.isOnShelf !== '') params.append('isOnShelf', petFilters.value.isOnShelf);
+              if (petFilters.value.sortBy) params.append('sortBy', petFilters.value.sortBy);
+              if (petFilters.value.sortOrder) params.append('sortOrder', petFilters.value.sortOrder);
+              params.append('page', petFilters.value.page);
+              params.append('pageSize', petFilters.value.pageSize);
+              
+              const url = params.toString() ? `/api/pets?${params}` : '/api/pets';
+              petsPage.value = await apiRequest(url);
+            } catch (e) {}
+          };
+          
+          const loadCustomers = async () => {
+            try {
+              const params = new URLSearchParams();
+              if (customerFilters.value.search) params.append('search', customerFilters.value.search);
+              if (customerFilters.value.sortBy) params.append('sortBy', customerFilters.value.sortBy);
+              if (customerFilters.value.sortOrder) params.append('sortOrder', customerFilters.value.sortOrder);
+              params.append('page', customerFilters.value.page);
+              params.append('pageSize', customerFilters.value.pageSize);
+              
+              const url = params.toString() ? `/api/customers?${params}` : '/api/customers';
+              customersPage.value = await apiRequest(url);
+            } catch (e) {}
+          };
+          
+          const loadOrders = async () => {
+            try {
+              const params = new URLSearchParams();
+              if (orderFilters.value.search) params.append('search', orderFilters.value.search);
+              if (orderFilters.value.status) params.append('status', orderFilters.value.status);
+              if (orderFilters.value.paymentMethod) params.append('paymentMethod', orderFilters.value.paymentMethod);
+              if (orderFilters.value.sortBy) params.append('sortBy', orderFilters.value.sortBy);
+              if (orderFilters.value.sortOrder) params.append('sortOrder', orderFilters.value.sortOrder);
+              params.append('page', orderFilters.value.page);
+              params.append('pageSize', orderFilters.value.pageSize);
+              
+              const url = params.toString() ? `/api/orders?${params}` : '/api/orders';
+              ordersPage.value = await apiRequest(url);
+            } catch (e) {}
+          };
+          
+          const loadPurchases = async () => {
+            try {
+              purchasesPage.value = await apiRequest('/api/purchases');
+            } catch (e) {}
+          };
+          
+          const loadStockWarnings = async () => {
+            try {
+              stockWarnings.value = await apiRequest('/api/stock/warnings');
+            } catch (e) {}
+          };
+          
+          const loadStats = async () => {
+            try {
+              const params = new URLSearchParams();
+              if (statsFilters.value.date_from) params.append('date_from', statsFilters.value.date_from);
+              if (statsFilters.value.date_to) params.append('date_to', statsFilters.value.date_to);
+              
+              const url = params.toString() ? `/api/stats?${params}` : '/api/stats';
+              statsData.value = await apiRequest(url);
+            } catch (e) {}
+          };
+          
+          const viewPet = (pet) => {
+            selectedPet.value = pet;
+            showPetDetail.value = true;
+          };
+          
+          const viewCustomer = (customer) => {
+            selectedCustomer.value = customer;
+          };
+          
+          const viewOrder = async (order) => {
+            try {
+              selectedOrder.value = await apiRequest(`/api/orders/${order.id}`);
+              showOrderDetail.value = true;
+            } catch (e) {}
+          };
+          
+          const openPetModal = (pet = null) => {
+            editingPet.value = pet;
+            if (pet) {
+              petForm.value = {
+                id: pet.id,
+                name: pet.name,
+                species: pet.species,
+                breed: pet.breed,
+                age: pet.age,
+                price: pet.price,
+                costPrice: pet.costPrice,
+                stock: pet.stock,
+                stockWarning: pet.stockWarning,
+                isOnShelf: pet.isOnShelf,
+                status: pet.status,
+                description: pet.description || ''
+              };
+            } else {
+              petForm.value = {
+                id: '',
+                name: '',
+                species: '',
+                breed: '',
+                age: 0,
+                price: 0,
+                costPrice: 0,
+                stock: 1,
+                stockWarning: 1,
+                isOnShelf: true,
+                status: 'available',
+                description: ''
+              };
+            }
+            showPetModal.value = true;
+          };
+          
+          const openCustomerModal = (customer = null) => {
+            editingCustomer.value = customer;
+            if (customer) {
+              customerForm.value = {
+                id: customer.id,
+                name: customer.name,
+                phone: customer.phone,
+                email: customer.email || '',
+                address: customer.address || '',
+                notes: customer.notes || ''
+              };
+            } else {
+              customerForm.value = {
+                id: '',
+                name: '',
+                phone: '',
+                email: '',
+                address: '',
+                notes: ''
+              };
+            }
+            showCustomerModal.value = true;
+          };
+          
+          const openOrderModal = () => {
+            orderForm.value = {
+              petId: '',
+              customerId: '',
+              deposit: 0,
+              discount: 0,
+              discountType: 'amount',
+              paymentMethod: 'cash',
+              notes: ''
+            };
+            selectedPetForOrder.value = null;
+            showOrderModal.value = true;
+          };
+          
+          const openPayModal = (order) => {
+            selectedOrder.value = order;
+            payForm.value = {
+              amount: order.balance,
+              paymentMethod: order.paymentMethod || 'cash'
+            };
+            showPayModal.value = true;
+          };
+          
+          const openRefundModal = (order) => {
+            selectedOrder.value = order;
+            refundForm.value = {
+              amount: order.paidAmount,
+              reason: '',
+              notes: ''
+            };
+            showRefundModal.value = true;
+          };
+          
+          const openPurchaseModal = (pet = null) => {
+            purchaseForm.value = {
+              petId: pet ? pet.id : '',
+              petName: pet ? pet.name : '',
+              quantity: 1,
+              costPrice: pet ? pet.costPrice : 0,
+              supplier: '',
+              notes: ''
+            };
+            showPurchaseModal.value = true;
+          };
+          
+          const savePet = async () => {
+            try {
+              if (!petForm.value.name || !petForm.value.species || !petForm.value.breed) {
+                showToastMessage('请填写必填项', 'warning');
+                return;
+              }
+              
+              if (editingPet.value) {
+                await apiRequest(`/api/pets/${petForm.value.id}`, {
+                  method: 'PUT',
+                  body: JSON.stringify(petForm.value)
+                });
+                showToastMessage('更新成功');
+              } else {
+                await apiRequest('/api/pets', {
+                  method: 'POST',
+                  body: JSON.stringify(petForm.value)
+                });
+                showToastMessage('新增成功');
+              }
+              
+              showPetModal.value = false;
+              loadPets();
+              loadDashboard();
+              loadStockWarnings();
+            } catch (e) {}
+          };
+          
+          const saveCustomer = async () => {
+            try {
+              if (!customerForm.value.name || !customerForm.value.phone) {
+                showToastMessage('请填写必填项', 'warning');
+                return;
+              }
+              
+              if (editingCustomer.value) {
+                await apiRequest(`/api/customers/${customerForm.value.id}`, {
+                  method: 'PUT',
+                  body: JSON.stringify(customerForm.value)
+                });
+                showToastMessage('更新成功');
+              } else {
+                await apiRequest('/api/customers', {
+                  method: 'POST',
+                  body: JSON.stringify(customerForm.value)
+                });
+                showToastMessage('新增成功');
+              }
+              
+              showCustomerModal.value = false;
+              loadCustomers();
+              loadDashboard();
+            } catch (e) {}
+          };
+          
+          const createOrder = async () => {
+            try {
+              if (!orderForm.value.petId || !orderForm.value.customerId) {
+                showToastMessage('请选择宠物和客户', 'warning');
+                return;
+              }
+              
+              await apiRequest('/api/orders', {
+                method: 'POST',
+                body: JSON.stringify(orderForm.value)
+              });
+              
+              showToastMessage('订单创建成功');
+              showOrderModal.value = false;
+              loadOrders();
+              loadPets();
+              loadCustomers();
+              loadDashboard();
+              loadStockWarnings();
+            } catch (e) {}
+          };
+          
+          const submitPayment = async () => {
+            try {
+              if (!payForm.value.amount || payForm.value.amount <= 0) {
+                showToastMessage('请输入有效的支付金额', 'warning');
+                return;
+              }
+              
+              await apiRequest(`/api/orders/${selectedOrder.value.id}/pay`, {
+                method: 'POST',
+                body: JSON.stringify(payForm.value)
+              });
+              
+              showToastMessage('支付成功');
+              showPayModal.value = false;
+              showOrderDetail.value = false;
+              loadOrders();
+              loadCustomers();
+              loadDashboard();
+            } catch (e) {}
+          };
+          
+          const submitRefund = async () => {
+            try {
+              if (!refundForm.value.amount || refundForm.value.amount <= 0) {
+                showToastMessage('请输入有效的退款金额', 'warning');
+                return;
+              }
+              
+              await apiRequest(`/api/orders/${selectedOrder.value.id}/refund`, {
+                method: 'POST',
+                body: JSON.stringify(refundForm.value)
+              });
+              
+              showToastMessage('退款成功');
+              showRefundModal.value = false;
+              showOrderDetail.value = false;
+              loadOrders();
+              loadPets();
+              loadCustomers();
+              loadDashboard();
+              loadStockWarnings();
+            } catch (e) {}
+          };
+          
+          const submitPurchase = async () => {
+            try {
+              if (!purchaseForm.value.petId || !purchaseForm.value.quantity || !purchaseForm.value.costPrice) {
+                showToastMessage('请填写必填项', 'warning');
+                return;
+              }
+              
+              await apiRequest('/api/purchases', {
+                method: 'POST',
+                body: JSON.stringify(purchaseForm.value)
+              });
+              
+              showToastMessage('采购入库成功');
+              showPurchaseModal.value = false;
+              loadPurchases();
+              loadPets();
+              loadDashboard();
+              loadStockWarnings();
+            } catch (e) {}
+          };
+          
+          const deletePet = async (pet) => {
+            if (!confirm(`确定要删除宠物 "${pet.name}" 吗？`)) return;
+            
+            try {
+              await apiRequest(`/api/pets/${pet.id}`, { method: 'DELETE' });
+              showToastMessage('删除成功');
+              loadPets();
+              loadDashboard();
+              loadStockWarnings();
+            } catch (e) {}
+          };
+          
+          const deleteCustomer = async (customer) => {
+            if (!confirm(`确定要删除客户 "${customer.name}" 吗？`)) return;
+            
+            try {
+              await apiRequest(`/api/customers/${customer.id}`, { method: 'DELETE' });
+              showToastMessage('删除成功');
+              loadCustomers();
+              loadDashboard();
+            } catch (e) {}
+          };
+          
+          const cancelOrder = async (order) => {
+            if (!confirm(`确定要取消订单 "${order.id}" 吗？`)) return;
+            
+            try {
+              await apiRequest(`/api/orders/${order.id}/cancel`, { method: 'POST' });
+              showToastMessage('订单已取消');
+              showOrderDetail.value = false;
+              loadOrders();
+              loadPets();
+              loadCustomers();
+              loadDashboard();
+              loadStockWarnings();
+            } catch (e) {}
+          };
+          
+          const toggleShelf = async (pet) => {
+            try {
+              await apiRequest(`/api/pets/${pet.id}/shelf`, {
+                method: 'PATCH',
+                body: JSON.stringify({ isOnShelf: !pet.isOnShelf })
+              });
+              showToastMessage(pet.isOnShelf ? '已下架' : '已上架');
+              loadPets();
+              loadDashboard();
+              loadStockWarnings();
+            } catch (e) {}
+          };
+          
+          const onPetSelect = () => {
+            const petId = orderForm.value.petId;
+            if (petId) {
+              selectedPetForOrder.value = petsList.value.find(p => p.id === petId) || null;
+            } else {
+              selectedPetForOrder.value = null;
+            }
+          };
+          
+          const onPurchasePetSelect = () => {
+            const petId = purchaseForm.value.petId;
+            if (petId) {
+              const pet = petsList.value.find(p => p.id === petId);
+              if (pet) {
+                purchaseForm.value.petName = pet.name;
+                purchaseForm.value.costPrice = pet.costPrice;
+              }
+            }
+          };
+          
+          const resetPetFilters = () => {
+            petFilters.value = {
+              search: '',
+              status: '',
+              isOnShelf: '',
+              sortBy: 'createdAt',
+              sortOrder: 'desc',
+              page: 1,
+              pageSize: 10
+            };
+            loadPets();
+          };
+          
+          const changePetPage = (page) => {
+            petFilters.value.page = page;
+            loadPets();
+          };
+          
+          const switchTab = (tab) => {
+            activeTab.value = tab;
+            if (tab === 'pets') loadPets();
+            if (tab === 'customers') loadCustomers();
+            if (tab === 'orders') loadOrders();
+            if (tab === 'purchases') loadPurchases();
+            if (tab === 'stats') loadStats();
+          };
+          
+          onMounted(() => {
+            loadDashboard();
+            loadPets();
+            loadCustomers();
+            loadOrders();
+            loadPurchases();
+            loadStockWarnings();
+            loadStats();
+          });
+          
+          return {
+            activeTab,
+            dashboard,
+            petsPage,
+            customersPage,
+            ordersPage,
+            purchasesPage,
+            stockWarnings,
+            statsData,
+            petFilters,
+            customerFilters,
+            orderFilters,
+            statsFilters,
+            petsList,
+            customersList,
+            ordersList,
+            purchasesList,
+            availablePets,
+            showPetModal,
+            showPetDetail,
+            showCustomerModal,
+            showOrderModal,
+            showOrderDetail,
+            showPayModal,
+            showRefundModal,
+            showPurchaseModal,
+            showToast,
+            toastType,
+            toastMessage,
+            selectedPet,
+            selectedCustomer,
+            selectedOrder,
+            selectedPetForOrder,
+            editingPet,
+            editingCustomer,
+            petForm,
+            customerForm,
+            orderForm,
+            payForm,
+            refundForm,
+            purchaseForm,
+            calculatedDiscountAmount,
+            calculatedOrderAmount,
+            formatNumber,
+            formatTime,
+            getPetStatus,
+            getOrderStatus,
+            getPaymentMethod,
+            loadDashboard,
+            loadPets,
+            loadCustomers,
+            loadOrders,
+            loadPurchases,
+            loadStockWarnings,
+            loadStats,
+            viewPet,
+            viewCustomer,
+            viewOrder,
+            openPetModal,
+            openCustomerModal,
+            openOrderModal,
+            openPayModal,
+            openRefundModal,
+            openPurchaseModal,
+            savePet,
+            saveCustomer,
+            createOrder,
+            submitPayment,
+            submitRefund,
+            submitPurchase,
+            deletePet,
+            deleteCustomer,
+            cancelOrder,
+            toggleShelf,
+            onPetSelect,
+            onPurchasePetSelect,
+            resetPetFilters,
+            changePetPage,
+            switchTab
+          };
         }
-      }).mount("#app");
+      }).mount('#app');
     </script>
   </body>
-  </html>
+</html>
